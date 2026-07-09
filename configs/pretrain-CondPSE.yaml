@@ -1,0 +1,120 @@
+---
+out_dir: results
+metric_agg: argmax
+metric_best: r2
+
+dim_in: 256
+
+wandb:
+  use: false
+  project: CondPSE
+
+dataset:
+  format: OGB
+  name: ogbg-molpcba
+  task: graph
+  task_type: regression
+  transductive: false
+  unique_mol_graphs: true
+  umg_train_ratio: 0.9
+  umg_val_ratio: 0.05
+  umg_test_ratio: 0.05
+  input_node_encoders: NormalSE
+  output_node_encoders: ElstaticPE+LapPE+RWSE+HKdiagSE
+  output_graph_encoders: EigVals+CycleGE
+
+graph_norm:
+  enable: true
+  name: GraphNorm
+  eps: 1e-5
+
+virtual_node: false
+
+posenc_ElstaticPE:
+  enable: true
+
+posenc_LapPE:
+  enable: true
+  eigen:
+    laplacian_norm: sym
+    eigvec_norm: L2
+    max_freqs: 4
+    skip_zero_freq: true
+    eigvec_abs: true
+
+posenc_RWSE:
+  enable: true
+  kernel:
+    times_func: range(2,22)
+
+posenc_HKdiagSE:
+  enable: true
+  kernel:
+    times_func: range(1,21)
+
+randenc_NormalSE:
+  enable: true
+  dim_pe: 256
+
+graphenc_CycleGE:
+  enable: true
+  kernel:
+    times_func: range(2,9)
+
+train:
+  mode: custom
+  batch_size: 512
+  eval_period: 5
+  enable_ckpt: true
+  ckpt_best: true
+  ckpt_clean: true
+  ckpt_period: 100
+  record_individual_scores: true
+
+model:
+  type: CondPSEPretrain
+  loss_fun: mae_cosim_col_sep
+  edge_decoding: dot
+
+gnn:
+  head: inductive_hybrid_multi
+  layers_post_mp: 2
+  multi_head_dim_inner: 32
+
+condpse:
+  probe_dim: 256
+  num_probes: 1
+  token_dim: 256
+  pooled_dim: 256
+
+  num_filters: 4
+  poly_degree: 15
+  num_blocks: 6
+
+  attn_heads: 4
+  attn_dropout: 0.0
+  ff_dropout: 0.0
+
+  node_mixer_layers: 2
+  node_mixer_dropout: 0.0
+  node_mixer_use_bn: false
+  node_mixer_shared: true
+
+  use_token_layer_norm: true
+  use_token_l2_norm: false
+
+  global_linear_attn_dropout: 0.0
+  global_linear_attn_qk_dim: 64
+  global_linear_attn_eps: 1e-6
+
+  add_self_loops: false
+  adj_norm: none
+
+optim:
+  optimizer: adamW
+  clip_grad_norm: true
+  weight_decay: 1e-4
+  base_lr: 0.0005
+  max_epoch: 120
+  scheduler: cosine_with_warmup
+  num_warmup_epochs: 5
